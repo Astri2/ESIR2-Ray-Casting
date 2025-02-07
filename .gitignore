@@ -1,0 +1,8 @@
+# Ignore documentation
+documentation/documentation_html/
+
+# Ignore models
+SI_RayCasting/Models/
+
+# Ignore archive backups
+*.zip
