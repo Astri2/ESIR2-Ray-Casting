@@ -1,8 +1,15 @@
 # Ignore documentation
-documentation/documentation_html/
+documentation_html
+SI_RayCasting/RayCasting/Doxygen
 
 # Ignore models
-SI_RayCasting/Models/
+SI_RayCasting/Models
+
+# Ignore dependencies
+SI_RayCasting/dependencies_ima
+
+# Ignore project structuring stuff
+SI_RayCasting/RayCasting/project\ 2019
 
 # Ignore archive backups
 *.zip
