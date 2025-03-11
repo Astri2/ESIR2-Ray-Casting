@@ -80,7 +80,7 @@ namespace Geometry
 
 
 			// initialize with emissive colors
-			RGBColor col(0., 0., 0.);
+			RGBColor col = intersection.triangle()->material()->getEmissive();
 
 			
 			const Math::Vector3f normal_direction = intersection.triangle()->sampleNormal(intersection.uTriangleValue(), intersection.vTriangleValue(), ray.source()).normalized();
