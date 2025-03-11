@@ -56,29 +56,88 @@ namespace Geometry
 		LightSampler m_lightSampler;
 
 	private:
-		const RGBColor Scene::get_diffuse_color(const Ray& ray) {
-			RGBColor col = RGBColor(0.0f, 0.0f, 0.0f);
-			bool found_inter = false;
-			double min_t = 0, min_u = 0, min_v = 0;
-			for (const ::std::pair<BoundingBox, Geometry>& pair : this->m_geometries) {
-				const Geometry& geometry = pair.second;
-				for (const Triangle& triangle : geometry.getTriangles()) {
-					double t = 0, u=0, v=0;
-					if (triangle.intersection(ray, t, u, v)) {
-						if (!found_inter || t < min_t) {
-							found_inter = true;
+		// Malo's code
+		double scalar_product(const Math::Vector3f& v1, const Math::Vector3f& v2)
+		{
+			return v1[0] * v2[0] + v1[1] * v2[1] + v1[2] * v2[2];
+		}
 
-							col = triangle.material()->getDiffuse();
-							min_t = t;
-							min_u = u;
-							min_v = v;
-						}
+		bool Scene::get_intersection(const Ray& ray, RayTriangleIntersection& intersection)
+		{
+			bool has_intersect = false;
+			double min_t = 0.;
+			for (const ::std::pair<BoundingBox, Geometry>& pair : this->m_geometries) {
+				for (const Triangle& triangle : pair.second.getTriangles()) {
+					RayTriangleIntersection potentialIntersection(&triangle, ray);
+					if (potentialIntersection.valid() && (!has_intersect || potentialIntersection.tRayValue() < min_t))
+					{
+						has_intersect = true;
+						intersection = potentialIntersection;
+						min_t = potentialIntersection.tRayValue();
 					}
+				}
+			}
+			return has_intersect;
+		}
+
+		const RGBColor Scene::get_diffuse_color(const Ray& ray, const RayTriangleIntersection& intersection) {
+			// q2
+			//return intersection.triangle()->material()->getDiffuse();
+			
+			RGBColor col(0., 0., 0.);
+			// calcul de la normal au triangle, orientée vers la source du rayon
+			Math::Vector3f triangle_normal = intersection.triangle()->sampleNormal(intersection.uTriangleValue(), intersection.vTriangleValue(), ray.source()).normalized();
+
+			for (PointLight& light : this->m_lights)
+			{
+				Math::Vector3f lightVec = (light.position() - intersection.intersection()).normalized();
+				Ray lightRay(light.position(), -lightVec);
+
+				// we want the light to be in positive half space
+				// since we're using light->triangle dir, we want scalar_prod < 0
+				double scal = triangle_normal * lightVec;
+				// demi plan negatif car le rayon va de la lumiere a l'objet (donc le
+				if (scal < 0)
+				{
+					continue;
+				}
+
+				RayTriangleIntersection light_ray_intersection;
+				bool has_intersect = get_intersection(lightRay, light_ray_intersection);
+
+				if (has_intersect && light_ray_intersection.triangle() == intersection.triangle())
+				{
+					// Kd ( N . Li ) Ii
+					// -scal because is coming from light
+					col = col + intersection.triangle()->material()->getDiffuse() * scal * light.color();
 				}
 			}
 			return col;
 		}
 
+		////////////////////////////////////////////////////////////////////////////////////////////////////
+		/// \fn	RGBColor Scene::sendRay(Ray const & ray, double limit, int depth, int maxDepth)
+		///
+		/// \brief	Sends a ray in the scene and returns the computed color
+		///
+		/// \author	F. Lamarche, Université de Rennes 1
+		/// \date	04/12/2013
+		///
+		/// \param	ray			The ray.
+		/// \param	depth   	The current depth.
+		/// \param	maxDepth	The maximum depth.
+		///
+		/// \return	The computed color.
+		////////////////////////////////////////////////////////////////////////////////////////////////////
+		RGBColor sendRay(Ray const& ray, int depth, int maxDepth, int diffuseSamples, int specularSamples)
+		{
+			RayTriangleIntersection intersection;
+			bool has_intersect = get_intersection(ray, intersection);
+			if (!has_intersect) return RGBColor(0.,0.,0.); // skybox?
+			RGBColor diffuse_color = this->get_diffuse_color(ray, intersection);
+			return diffuse_color;
+		}
+		// end of Malo's code
 	public:
 
 		////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -198,26 +257,6 @@ namespace Geometry
 		void setCamera(Camera const & cam)
 		{
 			m_camera = cam ;
-		}
-
-		////////////////////////////////////////////////////////////////////////////////////////////////////
-		/// \fn	RGBColor Scene::sendRay(Ray const & ray, double limit, int depth, int maxDepth)
-		///
-		/// \brief	Sends a ray in the scene and returns the computed color
-		///
-		/// \author	F. Lamarche, Université de Rennes 1
-		/// \date	04/12/2013
-		///
-		/// \param	ray			The ray.
-		/// \param	depth   	The current depth.
-		/// \param	maxDepth	The maximum depth.
-		///
-		/// \return	The computed color.
-		////////////////////////////////////////////////////////////////////////////////////////////////////
-		RGBColor sendRay(Ray const & ray, int depth, int maxDepth, int diffuseSamples, int specularSamples)
-		{
-			RGBColor diffuse_color = this->get_diffuse_color(ray);	
-			return diffuse_color;
 		}
 
 		////////////////////////////////////////////////////////////////////////////////////////////////////

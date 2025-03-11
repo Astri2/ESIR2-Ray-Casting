@@ -676,11 +676,12 @@ int main(int argc, char ** argv)
 	//Visualizer::Visualizer visu(300,300) ;
 	
 	// 2 - Initializes the scene
-	Geometry::Scene scene(&visu) ;
+	Geometry::Scene scene(&visu);
 
 	// 2.1 initializes the geometry (choose only one initialization)
 	initDiffuse(scene) ;
-	//initDiffuseSpecular(scene) ;
+	// initDiffuseSpecular(scene);
+
 	//initSpecular(scene) ;
 	//initGuitar(scene);
 	//initDog(scene);
