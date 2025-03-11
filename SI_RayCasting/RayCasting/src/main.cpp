@@ -679,8 +679,8 @@ int main(int argc, char ** argv)
 	Geometry::Scene scene(&visu);
 
 	// 2.1 initializes the geometry (choose only one initialization)
-	initDiffuse(scene) ;
-	// initDiffuseSpecular(scene);
+	 //initDiffuse(scene) ;
+	initDiffuseSpecular(scene);
 
 	//initSpecular(scene) ;
 	//initGuitar(scene);

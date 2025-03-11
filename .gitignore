@@ -13,3 +13,6 @@ SI_RayCasting/RayCasting/project\ 2019
 
 # Ignore archive backups
 *.zip
+
+# Ignore shortcuts
+*.lnk

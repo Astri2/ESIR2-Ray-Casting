@@ -56,63 +56,84 @@ namespace Geometry
 		LightSampler m_lightSampler;
 
 	private:
+		// ######################################################################################################################################################
 		// Malo's code
-		double scalar_product(const Math::Vector3f& v1, const Math::Vector3f& v2)
+		void get_intersection(const Ray& ray, RayTriangleIntersection& intersection) const
 		{
-			return v1[0] * v2[0] + v1[1] * v2[1] + v1[2] * v2[2];
-		}
-
-		bool Scene::get_intersection(const Ray& ray, RayTriangleIntersection& intersection)
-		{
-			bool has_intersect = false;
 			double min_t = 0.;
 			for (const ::std::pair<BoundingBox, Geometry>& pair : this->m_geometries) {
 				for (const Triangle& triangle : pair.second.getTriangles()) {
 					RayTriangleIntersection potentialIntersection(&triangle, ray);
-					if (potentialIntersection.valid() && (!has_intersect || potentialIntersection.tRayValue() < min_t))
+					if (potentialIntersection.valid() && (!(intersection.valid()) || potentialIntersection.tRayValue() < min_t))
 					{
-						has_intersect = true;
 						intersection = potentialIntersection;
 						min_t = potentialIntersection.tRayValue();
 					}
 				}
 			}
-			return has_intersect;
 		}
 
-		const RGBColor Scene::get_diffuse_color(const Ray& ray, const RayTriangleIntersection& intersection) {
+		RGBColor get_color(const Ray& ray, const RayTriangleIntersection intersection)
+		{
 			// q2
-			//return intersection.triangle()->material()->getDiffuse();
-			
+			// return intersection.triangle()->material()->getDiffuse();
+
+
+			// initialize with emissive colors
 			RGBColor col(0., 0., 0.);
-			// calcul de la normal au triangle, orientée vers la source du rayon
-			Math::Vector3f triangle_normal = intersection.triangle()->sampleNormal(intersection.uTriangleValue(), intersection.vTriangleValue(), ray.source()).normalized();
+
+			
+			const Math::Vector3f normal_direction = intersection.triangle()->sampleNormal(intersection.uTriangleValue(), intersection.vTriangleValue(), ray.source()).normalized();
 
 			for (PointLight& light : this->m_lights)
 			{
-				Math::Vector3f lightVec = (light.position() - intersection.intersection()).normalized();
-				Ray lightRay(light.position(), -lightVec);
+				Math::Vector3f light_direction = (light.position() - intersection.intersection()).normalized();
 
-				// we want the light to be in positive half space
-				// since we're using light->triangle dir, we want scalar_prod < 0
-				double scal = triangle_normal * lightVec;
-				// demi plan negatif car le rayon va de la lumiere a l'objet (donc le
-				if (scal < 0)
+				double n_l_prod = normal_direction * light_direction;
+				// we want the light to be in positive half space of the triangle
+				if (n_l_prod < 0)
 				{
 					continue;
 				}
 
+				const Ray light_ray(light.position(), -light_direction);
 				RayTriangleIntersection light_ray_intersection;
-				bool has_intersect = get_intersection(lightRay, light_ray_intersection);
+				get_intersection(light_ray, light_ray_intersection);
 
-				if (has_intersect && light_ray_intersection.triangle() == intersection.triangle())
+				// if no intersection or intersection with another triangle first, no light
+				if (!light_ray_intersection.valid() || light_ray_intersection.triangle() != intersection.triangle())
 				{
-					// Kd ( N . Li ) Ii
-					// -scal because is coming from light
-					col = col + intersection.triangle()->material()->getDiffuse() * scal * light.color();
+					continue;
 				}
+
+				// Id = Kd * ( N . Li ) * Ii
+				col = col + get_diffuse_color(intersection, light, n_l_prod);
+
+
+				// specular
+				const Math::Vector3f viewer_direction = (intersection.intersection() - ray.source()).normalized();
+				Math::Vector3f reflected_direction = (light_direction - normal_direction * 2 * (light_direction * normal_direction)).normalized();
+
+				double v_r_prod = viewer_direction * reflected_direction;
+				// we want the viewer to be in positive half space of the reflection
+				if (v_r_prod < 0)
+				{
+					continue;
+				}
+
+				// Is = Ks * Ii * (v*r)^n
+				col = col + get_specular_color(intersection, light, v_r_prod);
 			}
 			return col;
+		}
+
+		RGBColor get_diffuse_color(const RayTriangleIntersection& intersection, const PointLight& light, double n_l_prod) {
+			return intersection.triangle()->material()->getDiffuse() * n_l_prod * light.color();
+		}
+
+		RGBColor get_specular_color(const RayTriangleIntersection& intersection, const PointLight& light, double v_r_prod)
+		{
+			return intersection.triangle()->material()->getSpecular() * light.color() * std::pow(v_r_prod, intersection.triangle()->material()->getShininess());
 		}
 
 		////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -132,12 +153,13 @@ namespace Geometry
 		RGBColor sendRay(Ray const& ray, int depth, int maxDepth, int diffuseSamples, int specularSamples)
 		{
 			RayTriangleIntersection intersection;
-			bool has_intersect = get_intersection(ray, intersection);
-			if (!has_intersect) return RGBColor(0.,0.,0.); // skybox?
-			RGBColor diffuse_color = this->get_diffuse_color(ray, intersection);
-			return diffuse_color;
+			get_intersection(ray, intersection);
+			if (!intersection.valid()) return RGBColor(0.,0.,0.); // skybox?
+			RGBColor color = get_color(ray, intersection);
+			return color;
 		}
 		// end of Malo's code
+		// ######################################################################################################################################################
 	public:
 
 		////////////////////////////////////////////////////////////////////////////////////////////////////
