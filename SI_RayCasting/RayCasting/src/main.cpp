@@ -680,9 +680,9 @@ int main(int argc, char ** argv)
 
 	// 2.1 initializes the geometry (choose only one initialization)
 	 //initDiffuse(scene) ;
-	initDiffuseSpecular(scene);
+	//initDiffuseSpecular(scene);
+	initSpecular(scene) ;
 
-	//initSpecular(scene) ;
 	//initGuitar(scene);
 	//initDog(scene);
 	//initGarage(scene);
