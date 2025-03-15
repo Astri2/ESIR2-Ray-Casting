@@ -681,9 +681,9 @@ int main(int argc, char ** argv)
 	// 2.1 initializes the geometry (choose only one initialization)
 	 //initDiffuse(scene) ;
 	//initDiffuseSpecular(scene);
-	initSpecular(scene) ;
+	//initSpecular(scene);
 
-	//initGuitar(scene);
+	initGuitar(scene);
 	//initDog(scene);
 	//initGarage(scene);
 	//initTemple(scene);
@@ -699,10 +699,11 @@ int main(int argc, char ** argv)
 	scene.printStats();
 
 	// 3 - Computes the scene
-	unsigned int passPerPixel = 64/8;	// Number of rays per pixel 
+	unsigned int passPerPixel = 64 / 8;	// Number of rays per pixel 
 	unsigned int subPixelSampling = 4;	// Antialiasing
-	//unsigned int maxBounce = 5;
-	unsigned int maxBounce = 2;			// Maximum number of bounces
+	unsigned int maxBounce = 5;
+	//unsigned int maxBounce = 2;			// Maximum number of bounces
+	
 
 	//scene.setDiffuseSamples(16);
 	//scene.setSpecularSamples(16);

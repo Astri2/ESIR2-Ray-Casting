@@ -1,6 +1,8 @@
 #ifndef _Geometry_Scene_H
 #define _Geometry_Scene_H
 
+#define BVH 1
+
 #include <windows.h>
 #include <Geometry/Geometry.h>
 #include <Geometry/PointLight.h>
@@ -15,6 +17,10 @@
 #include <functional>
 #include <random>
 #include <Geometry/LightSampler.h>
+
+#if BVH
+	#include <Geometry/BVH.h>
+#endif
 
 namespace Geometry
 {
@@ -55,22 +61,33 @@ namespace Geometry
 		/// </summary>
 		LightSampler m_lightSampler;
 
+		// ######################################################################################################################################################
+		// Malo's code
+
+#if BVH
+		bvh* bvh_;
+#endif 
+
+		// End of Malo's code
+		// ######################################################################################################################################################
+
 	private:
 		// ######################################################################################################################################################
 		// Malo's code
-		void get_intersection(const Ray& ray, RayTriangleIntersection& intersection) const
+		RayTriangleIntersection get_intersection(const Ray& ray) const
 		{
+#if BVH
+			return bvh_->get_intersection(ray);
+#else
 			double min_t = 0.;
+			CastedRay casted_ray(ray);
 			for (const ::std::pair<BoundingBox, Geometry>& pair : this->m_geometries) {
 				for (const Triangle& triangle : pair.second.getTriangles()) {
-					RayTriangleIntersection potentialIntersection(&triangle, ray);
-					if (potentialIntersection.valid() && (!(intersection.valid()) || potentialIntersection.tRayValue() < min_t))
-					{
-						intersection = potentialIntersection;
-						min_t = potentialIntersection.tRayValue();
-					}
+					casted_ray.intersect(&triangle);
 				}
 			}
+			return casted_ray.intersectionFound();
+#endif
 		}
 
 		RGBColor get_diffuse_color(const RayTriangleIntersection& intersection, const PointLight& light, double n_l_prod) {
@@ -100,9 +117,8 @@ namespace Geometry
 		{
 			if (depth > maxDepth) return {};
 
-			RayTriangleIntersection intersection;
-			get_intersection(ray, intersection);
-			if (!intersection.valid()) return RGBColor(0.,0.,0.); // skybox?
+			RayTriangleIntersection intersection = get_intersection(ray);
+			if (!intersection.valid()) return depth == 0 ? RGBColor(1.,0.,1.) : RGBColor(); // skybox?
 
 			// initialize with emissive colors
 			RGBColor color = intersection.triangle()->material()->getEmissive();
@@ -121,12 +137,11 @@ namespace Geometry
 					continue;
 				}
 
-				const Ray light_ray(light.position(), -light_direction);
-				RayTriangleIntersection light_ray_intersection;
-				get_intersection(light_ray, light_ray_intersection);
+				const Ray shadow_ray(light.position(), -light_direction);
+				RayTriangleIntersection shadow_ray_intersection = get_intersection(shadow_ray);
 
 				// if no intersection or intersection with another triangle first, no light
-				if (!light_ray_intersection.valid() || light_ray_intersection.triangle() != intersection.triangle())
+				if (!shadow_ray_intersection.valid() || shadow_ray_intersection.triangle() != intersection.triangle())
 				{
 					continue;
 				}
@@ -159,7 +174,6 @@ namespace Geometry
 
 				color = color + intersection.triangle()->material()->getSpecular() * col2;
 			}
-
 			return color;
 		}
 		// end of Malo's code
@@ -176,9 +190,23 @@ namespace Geometry
 		///
 		/// \param [in,out]	visu	If non-null, the visu.
 		////////////////////////////////////////////////////////////////////////////////////////////////////
-		Scene(Visualizer::Visualizer * visu)
+		Scene(Visualizer::Visualizer* visu)
 			: m_visu(visu), m_diffuseSamples(30), m_specularSamples(30), m_lightSamples(0)
+#if BVH
+			, bvh_(nullptr)
+#endif
 		{}
+
+		~Scene()
+		{
+#if BVH
+			if (bvh_)
+			{
+				delete bvh_;
+				bvh_ = nullptr;
+			}
+#endif
+		}
 
 		/// <summary>
 		/// Prints stats about the geometry associated with the scene
@@ -298,6 +326,16 @@ namespace Geometry
 		////////////////////////////////////////////////////////////////////////////////////////////////////
 		void compute(int maxDepth, int subPixelDivision = 1, int passPerPixel = 1)
 		{
+			// ######################################################################################################################################################
+			// Malo's code
+
+#if BVH
+			bvh_ = new bvh(m_geometries, 16, 64);
+#endif
+
+			// end of Malo's code
+			// ######################################################################################################################################################
+
 
 			// We prepare the light sampler (the sampler only stores triangles with a non null emissive component).
 			for (auto it = m_geometries.begin(), end = m_geometries.end(); it != end; ++it)
@@ -321,6 +359,7 @@ namespace Geometry
 			// Rendering pass number
 			m_pass = 0;
 			// Rendering
+
 			for(int passPerPixelCounter = 0 ; passPerPixelCounter<passPerPixel ; ++passPerPixelCounter)
 			{
 				for (double xp = -0.5; xp < 0.5; xp += step)
