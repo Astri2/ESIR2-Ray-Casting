@@ -2,6 +2,8 @@
 #define _Geometry_Scene_H
 
 #define BVH 1
+#define TEXTURES 1
+#define TEXTURES_ONLY 0
 
 #include <windows.h>
 #include <Geometry/Geometry.h>
@@ -118,7 +120,7 @@ namespace Geometry
 			if (depth > maxDepth) return {};
 
 			RayTriangleIntersection intersection = get_intersection(ray);
-			if (!intersection.valid()) return depth == 0 ? RGBColor(1.,0.,1.) : RGBColor(); // skybox?
+			if (!intersection.valid()) return depth == 0 ? RGBColor(0.,1.,1.) : RGBColor(); // skybox?
 
 			// initialize with emissive colors
 			RGBColor color = intersection.triangle()->material()->getEmissive();
@@ -165,16 +167,18 @@ namespace Geometry
 			}
 
 			
-			{
-				const Math::Vector3f view_reflected_direction = (-viewer_direction - normal_direction * 2 * (-viewer_direction * normal_direction)).normalized();
+			const Math::Vector3f view_reflected_direction = (-viewer_direction - normal_direction * 2 * (-viewer_direction * normal_direction)).normalized();
+			Ray ray2(intersection.intersection(), view_reflected_direction);
+			RGBColor col2 = sendRay(ray2, depth + 1, maxDepth, diffuseSamples, specularSamples);
+			color = color + intersection.triangle()->material()->getSpecular() * col2;
 
-				Ray ray2(intersection.intersection(), view_reflected_direction);
-
-				RGBColor col2 = sendRay(ray2, depth + 1, maxDepth, diffuseSamples, specularSamples);
-
-				color = color + intersection.triangle()->material()->getSpecular() * col2;
-			}
+#if TEXTURES_ONLY
+			return intersection.triangle()->sampleTexture(intersection.uTriangleValue(), intersection.vTriangleValue());
+#elif TEXTURES
+			return color * intersection.triangle()->sampleTexture(intersection.uTriangleValue(), intersection.vTriangleValue());
+#else
 			return color;
+#endif
 		}
 		// end of Malo's code
 		// ######################################################################################################################################################
@@ -330,7 +334,7 @@ namespace Geometry
 			// Malo's code
 
 #if BVH
-			bvh_ = new bvh(m_geometries, 16, 64);
+			bvh_ = new bvh(m_geometries, 16, 16);
 #endif
 
 			// end of Malo's code
@@ -390,11 +394,11 @@ namespace Geometry
 								//m_visu->update();
 							}
 							// Updates the rendering context (per line)
-#pragma omp critical (visu)
-							m_visu->update();
+//#pragma omp critical (visu)
+//							m_visu->update();
 						}
 						// Updates the rendering context (per pass)
-						//m_visu->update();
+						m_visu->update();
 						// We print time for each pass
 						QueryPerformanceCounter(&t2);
 						elapsedTime = (double)(t2.QuadPart - t1.QuadPart) / (double)frequency.QuadPart;

@@ -408,10 +408,12 @@ void initGraveStone(Geometry::Scene & scene)
 	// 2.2 Adds point lights in the scene 
 	Geometry::BoundingBox sb = scene.getBoundingBox();
 	Math::Vector3f position = sb.max();
-	Geometry::PointLight light1(position, RGBColor(1.0, 1.0, 1.0)*1500*0.2);
+	//Geometry::PointLight light1(position, RGBColor(1.0, 1.0, 1.0)*1500*0.2);
+	Geometry::PointLight light1(position, RGBColor(1.0, 1.0, 1.0) * 1 * 0.2);
 	scene.add(light1);
 	position[1] = -position[1];
-	Geometry::PointLight light2(position, RGBColor(1.0, 1.0, 1.0) * 1000*0.4);
+	//Geometry::PointLight light2(position, RGBColor(1.0, 1.0, 1.0) * 1000*0.4);
+	Geometry::PointLight light2(position, RGBColor(1.0, 1.0, 1.0) * 0.66 * 0.4);
 	scene.add(light2);
 	{
 		Geometry::Camera camera(Math::makeVector(0.f, -300.0f, 200.0f), Math::makeVector(0.f, 0.f, 60.f), 0.3f, 1.0f, 1.0f);
@@ -574,10 +576,12 @@ void initMedievalCity(Geometry::Scene & scene)
 	// 2.2 Adds point lights in the scene 
 	Geometry::BoundingBox sb = scene.getBoundingBox();
 	Math::Vector3f position = sb.max();
-	Geometry::PointLight light1(position+Math::makeVector(0.0,0.0,150.0), RGBColor(1.0, 0.6, 0.3)*800.0);
+	//Geometry::PointLight light1(position+Math::makeVector(0.0,0.0,150.0), RGBColor(1.0, 0.6, 0.3)*800.0);
+	Geometry::PointLight light1(position + Math::makeVector(0.0, 0.0, 150.0), RGBColor(1.0, 0.6, 0.3) * .8);
 	scene.add(light1);
 	position[1] = -position[1];
-	Geometry::PointLight light2(position + Math::makeVector(0.0, 0.0, 1000.0), RGBColor(1.0, 1.0, 1.0) * 400);
+	//Geometry::PointLight light2(position + Math::makeVector(0.0, 0.0, 1000.0), RGBColor(1.0, 1.0, 1.0) * 400);
+	Geometry::PointLight light2(position + Math::makeVector(0.0, 0.0, 1000.0), RGBColor(1.0, 1.0, 1.0) * .4);
 	scene.add(light2);
 	//Geometry::PointLight light3(Math::makeVector(5.f, 35.f, 5.f), RGBColor(1.0, 1.0, 1.0) * 50);
 	//scene.add(light3);
@@ -683,7 +687,7 @@ int main(int argc, char ** argv)
 	//initDiffuseSpecular(scene);
 	//initSpecular(scene);
 
-	initGuitar(scene);
+	//initGuitar(scene);
 	//initDog(scene);
 	//initGarage(scene);
 	//initTemple(scene);
@@ -701,7 +705,7 @@ int main(int argc, char ** argv)
 	// 3 - Computes the scene
 	unsigned int passPerPixel = 64 / 8;	// Number of rays per pixel 
 	unsigned int subPixelSampling = 4;	// Antialiasing
-	unsigned int maxBounce = 5;
+	unsigned int maxBounce = 3;
 	//unsigned int maxBounce = 2;			// Maximum number of bounces
 	
 
