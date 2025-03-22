@@ -1,6 +1,7 @@
 #ifndef _Geometry_Scene_H
 #define _Geometry_Scene_H
 
+
 #define BVH 1
 #define TEXTURES 1
 #define TEXTURES_ONLY 0
@@ -21,6 +22,7 @@
 #include <Geometry/LightSampler.h>
 
 #if BVH
+	#include <Geometry/BVHrec.h>
 	#include <Geometry/BVH.h>
 #endif
 
@@ -67,7 +69,8 @@ namespace Geometry
 		// Malo's code
 
 #if BVH
-		bvh* bvh_;
+		bvh_rec* bvh_;
+		//bvh* bvh_;
 #endif 
 
 		// End of Malo's code
@@ -151,6 +154,7 @@ namespace Geometry
 				// Id = Kd * ( N . Li ) * Ii
 				color = color + get_diffuse_color(intersection, light, n_l_prod);
 
+				if (intersection.triangle()->material()->getSpecular().isBlack()) continue;
 
 				// specular
 				Math::Vector3f reflected_direction = (-light_direction - normal_direction * 2.f * (-light_direction * normal_direction)).normalized();
@@ -166,11 +170,14 @@ namespace Geometry
 				color = color + get_specular_color(intersection, light, v_r_prod);
 			}
 
-			
-			const Math::Vector3f view_reflected_direction = (-viewer_direction - normal_direction * 2 * (-viewer_direction * normal_direction)).normalized();
-			Ray ray2(intersection.intersection(), view_reflected_direction);
-			RGBColor col2 = sendRay(ray2, depth + 1, maxDepth, diffuseSamples, specularSamples);
-			color = color + intersection.triangle()->material()->getSpecular() * col2;
+			if (!intersection.triangle()->material()->getSpecular().isBlack())
+			{
+				const Math::Vector3f view_reflected_direction = (-viewer_direction - normal_direction * 2 * (-viewer_direction * normal_direction)).normalized();
+				Ray ray2(intersection.intersection(), view_reflected_direction);
+				RGBColor col2 = sendRay(ray2, depth + 1, maxDepth, diffuseSamples, specularSamples);
+				color = color + intersection.triangle()->material()->getSpecular() * col2;
+				
+			}
 
 #if TEXTURES_ONLY
 			return intersection.triangle()->sampleTexture(intersection.uTriangleValue(), intersection.vTriangleValue());
@@ -334,7 +341,11 @@ namespace Geometry
 			// Malo's code
 
 #if BVH
-			bvh_ = new bvh(m_geometries, 16, 16);
+			;
+			bvh_ = new bvh_rec(m_geometries, 16, 16);
+			;
+			//bvh_ = new bvh(m_geometries, 16, 16);
+			
 #endif
 
 			// end of Malo's code

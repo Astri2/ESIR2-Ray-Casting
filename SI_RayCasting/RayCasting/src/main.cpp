@@ -683,8 +683,8 @@ int main(int argc, char ** argv)
 	Geometry::Scene scene(&visu);
 
 	// 2.1 initializes the geometry (choose only one initialization)
-	 //initDiffuse(scene) ;
-	//initDiffuseSpecular(scene);
+	//initDiffuse(scene) ;
+	initDiffuseSpecular(scene);
 	//initSpecular(scene);
 
 	//initGuitar(scene);
@@ -705,7 +705,7 @@ int main(int argc, char ** argv)
 	// 3 - Computes the scene
 	unsigned int passPerPixel = 64 / 8;	// Number of rays per pixel 
 	unsigned int subPixelSampling = 4;	// Antialiasing
-	unsigned int maxBounce = 3;
+	unsigned int maxBounce = 0;
 	//unsigned int maxBounce = 2;			// Maximum number of bounces
 	
 

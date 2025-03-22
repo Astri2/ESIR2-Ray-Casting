@@ -1,8 +1,8 @@
-﻿#include "BVH.h"
+﻿#include "BVHrec.h"
 
 namespace Geometry
 {
-	bvh::bvh(const ::std::deque<::std::pair<BoundingBox, Geometry> >& geometries, int max_depth, int min_triangles)
+	bvh_rec::bvh_rec(const ::std::deque<::std::pair<BoundingBox, Geometry> >& geometries, int max_depth, int min_triangles)
 		: left_(nullptr), right_(nullptr), depth_(0), max_depth_(max_depth), min_triangles_(min_triangles)
 	{
 		// insert all triangles from all geometries into the BVH deque
@@ -13,15 +13,16 @@ namespace Geometry
 		}
 
 		make_bvh();
+		;
 	}
 
-	bvh::bvh(const std::deque<const Triangle*>& triangles, unsigned int depth, unsigned int max_depth, unsigned int min_triangles)
+	bvh_rec::bvh_rec(const std::deque<const Triangle*>& triangles, unsigned int depth, unsigned int max_depth, unsigned int min_triangles)
 		: triangles_(triangles), left_(nullptr), right_(nullptr), depth_(depth), max_depth_(max_depth), min_triangles_(min_triangles)
 	{
 		make_bvh();
 	}
 
-	void bvh::make_bvh()
+	void bvh_rec::make_bvh()
 	{
 		// recursion stop test
 		is_leaf_ = triangles_.size() <= min_triangles_ || depth_ >= max_depth_;
@@ -40,17 +41,17 @@ namespace Geometry
 		//auto sort = [&](const Triangle* a, const Triangle* b) { return a->center()[0] < b->center()[0]; };
 		std::sort(triangles_.begin(), triangles_.end(), sort);
 
-		// split the bvh node in half using the median
+		// split the bvh_rec node in half using the median
 		const int mid_point = (int)(triangles_.size() / 2);
-		left_ = new bvh({ triangles_.begin(), triangles_.begin() + mid_point }, depth_ + 1, max_depth_, min_triangles_);
-		right_ = new bvh({ triangles_.begin() + mid_point, triangles_.end() }, depth_ + 1, max_depth_, min_triangles_);
+		left_ = new bvh_rec({ triangles_.begin(), triangles_.begin() + mid_point }, depth_ + 1, max_depth_, min_triangles_);
+		right_ = new bvh_rec({ triangles_.begin() + mid_point, triangles_.end() }, depth_ + 1, max_depth_, min_triangles_);
 
 		// construct the node bounding box as the union of its child bounding boxes
 		bounding_box_.update(left_->bounding_box_);
 		bounding_box_.update(right_->bounding_box_);
 	}
 
-	bvh::~bvh()
+	bvh_rec::~bvh_rec()
 	{
 		if (left_ != nullptr) {
 			delete left_;
@@ -62,7 +63,7 @@ namespace Geometry
 		}
 	}
 
-	RayTriangleIntersection bvh::get_intersection(const Ray& ray) const
+	RayTriangleIntersection bvh_rec::get_intersection(const Ray& ray) const
 	{
 		double entryT = 0., exitT = 0.;
 		bool inter = bounding_box_.intersect(ray, 0., std::numeric_limits<double>().max(), entryT, exitT);
@@ -72,7 +73,7 @@ namespace Geometry
 		return this->get_intersection_rec(ray, entryT, exitT);
 	}
 
-	RayTriangleIntersection bvh::get_intersection_both(const Ray& ray, bvh* A, double entryA, double exitA, bvh* B, double entryB, double exitB)
+	RayTriangleIntersection bvh_rec::get_intersection_both(const Ray& ray, bvh_rec* A, double entryA, double exitA, bvh_rec* B, double entryB, double exitB)
 	{
 		RayTriangleIntersection interA = A->get_intersection_rec(ray, entryA, exitA);
 
@@ -87,7 +88,7 @@ namespace Geometry
 		return interA;
 	}
 
-	RayTriangleIntersection bvh::get_intersection_rec(const Ray& ray, double entryT, double exitT) const
+	RayTriangleIntersection bvh_rec::get_intersection_rec(const Ray& ray, double entryT, double exitT) const
 	{
 		if (is_leaf_) {
 			CastedRay casted_ray(ray);
