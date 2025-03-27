@@ -215,6 +215,17 @@ namespace Geometry
 		{
 			return m_bounds[1];
 		}
+
+		/// <summary>
+		/// returns the surface of the bounding box
+		/// 2*(xy+yz+zx)
+		/// </summary>
+		/// <returns></returns>
+		double surface() const
+		{
+			Math::Vector3f lengths = m_bounds[1] - m_bounds[0];
+			return 2 * (lengths[0] * lengths[1] + lengths[1] * lengths[2] + lengths[2] * lengths[1]);
+		}
 	} ;
 }
 

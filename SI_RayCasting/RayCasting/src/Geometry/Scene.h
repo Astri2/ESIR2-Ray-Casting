@@ -69,8 +69,8 @@ namespace Geometry
 		// Malo's code
 
 #if BVH
-		bvh_rec* bvh_;
-		//bvh* bvh_;
+		//bvh_rec* bvh_;
+		bvh* bvh_;
 #endif 
 
 		// End of Malo's code
@@ -341,11 +341,11 @@ namespace Geometry
 			// Malo's code
 
 #if BVH
-			;
-			bvh_ = new bvh_rec(m_geometries, 16, 16);
-			;
-			//bvh_ = new bvh(m_geometries, 16, 16);
 			
+			//bvh_ = new bvh_rec(m_geometries, 16, 16);
+			bvh_ = new bvh(m_geometries, 16, 16);
+			
+			;
 #endif
 
 			// end of Malo's code
@@ -406,7 +406,7 @@ namespace Geometry
 							}
 							// Updates the rendering context (per line)
 //#pragma omp critical (visu)
-//							m_visu->update();
+							//m_visu->update();
 						}
 						// Updates the rendering context (per pass)
 						m_visu->update();

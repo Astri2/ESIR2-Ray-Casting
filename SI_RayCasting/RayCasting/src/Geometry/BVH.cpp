@@ -16,17 +16,23 @@ namespace Geometry
 			nb_triangles += geometry_pair.second.getTriangles().size();
 		}
 
+		//std::cout << "nb_triangles: " << nb_triangles << std::endl;
+
+		BoundingBox root_bbox;
 		// add all the triangles to the container
 		m_triangles.reserve(nb_triangles);
 		for (const auto& geometry_pair : geometries)
 		{
+			root_bbox.update(geometry_pair.second);
 			for (const Triangle& triangle : geometry_pair.second.getTriangles())
 			{
 				m_triangles.push_back(&triangle);
 			}
 		}
 
-		m_nodes.emplace_back(0, m_triangles.size(), 0);
+		//std::cout << "nb_triangles: " << m_triangles.size() << std::endl;
+
+		m_nodes.emplace_back(0, m_triangles.size(), 0, root_bbox);
 		m_root = &m_nodes.front();
 
 		std::stack<bvh_node*> building_stack;
@@ -37,29 +43,43 @@ namespace Geometry
 			building_stack.pop();
 
 			double cost = 0;
-			size_t pivot = sah(node, cost);
 
-			// leaf test : if the partition cost is greater than no partition at all, make node a leaf
-			// TODO: add previous tests ? (node->m_depth >= max_depth || node->m_end_triangle - node->m_begin_triangle <= min_triangles)
-			if (cost > (node->m_end_triangle - node->m_begin_triangle) * ci)
+			// leaf test: if the node is small or deep enough, finish
+			if (node->m_depth >= max_depth || node->m_end_triangle - node->m_begin_triangle <= min_triangles)
 			{
 				node->m_is_leaf = true;
+				// leaf padding to avoid flat boxes
+				node->m_bbox.update(node->m_bbox.min() - Math::Vector3f(.01f));
+				node->m_bbox.update(node->m_bbox.max() + Math::Vector3f(.01f));
+				continue;
+			}
+
+			BoundingBox bb_left, bb_right;
+			size_t pivot = sah(node, cost, bb_left, bb_right);
+			
+			// leaf test : if the partition cost is greater than no partition at all, make node a leaf
+			if (cost >= (node->m_end_triangle - node->m_begin_triangle) * ci)
+			{
+				node->m_is_leaf = true;
+				// no need to setup the box as the call to sah did it already
+				// leaf padding to avoid flat boxes
 				node->m_bbox.update(node->m_bbox.min() - Math::Vector3f(.01f));
 				node->m_bbox.update(node->m_bbox.max() + Math::Vector3f(.01f));
 				continue;
 			}
 
 			//inserting right child
-			m_nodes.emplace_back(node->m_begin_triangle + pivot, node->m_end_triangle, node->m_depth + 1);
+			m_nodes.emplace_back(node->m_begin_triangle + pivot, node->m_end_triangle, node->m_depth + 1, bb_right);
 			node->m_right_child = &m_nodes.back();
 			building_stack.push(&m_nodes.back());
 			// inserting left child
-			m_nodes.emplace_back(node->m_begin_triangle, node->m_begin_triangle + pivot, node->m_depth + 1);
+			m_nodes.emplace_back(node->m_begin_triangle, node->m_begin_triangle + pivot, node->m_depth + 1, bb_left);
 			node->m_left_child = &m_nodes.back();
 			building_stack.push(&m_nodes.back());
 		}
 
 		// update non leaves bounding boxes
+		// a child is after its parent in the list, which means we have to go from end to begin to make a bottom top pass
 		for (auto it = m_nodes.rbegin(); it != m_nodes.rend(); ++it)
 		{
 			bvh_node& node = *it;
@@ -70,20 +90,24 @@ namespace Geometry
 				node.m_bbox.update(node.m_right_child->m_bbox);
 			}
 		}
+
+		//display_bvh();
 	}
 
-	size_t bvh::sah(bvh_node* node, double& cost)
+	size_t bvh::sah(bvh_node* node, double& cost, BoundingBox& bb_left, BoundingBox& bb_right)
 	{
 		double min_cost_x = std::numeric_limits<double>().max(), min_cost_y = min_cost_x, min_cost_z = min_cost_x;
-		size_t k_x = this->sah_axis(node, 0, min_cost_x);
-		size_t k_y = this->sah_axis(node, 1, min_cost_y);
-		size_t k_z = this->sah_axis(node, 2, min_cost_z);
+		BoundingBox bb_x_left, bb_x_right, bb_y_left, bb_y_right, bb_z_left, bb_z_right;
+		size_t k_x = this->sah_axis(node, 0, min_cost_x, bb_x_left, bb_x_right);
+		size_t k_y = this->sah_axis(node, 1, min_cost_y, bb_y_left, bb_y_right);
+		size_t k_z = this->sah_axis(node, 2, min_cost_z, bb_z_left, bb_z_right);
 
 		if (min_cost_x <= min_cost_y && min_cost_x <= min_cost_z)
 		{
 			auto sort = [&](const Triangle* a, const Triangle* b) { return a->center()[0] < b->center()[0]; };
 			std::sort(m_triangles.begin() + node->m_begin_triangle, m_triangles.begin() + node->m_end_triangle, sort);
 			cost = min_cost_x;
+			bb_left = bb_x_left; bb_right = bb_x_right;
 			return k_x;
 		}
 		if (min_cost_y <= min_cost_x && min_cost_y <= min_cost_z)
@@ -91,24 +115,33 @@ namespace Geometry
 			auto sort = [&](const Triangle* a, const Triangle* b) { return a->center()[1] < b->center()[1]; };
 			std::sort(m_triangles.begin() + node->m_begin_triangle, m_triangles.begin() + node->m_end_triangle, sort);
 			cost = min_cost_y;
+			bb_left = bb_y_left; bb_right = bb_y_right;
 			return k_y;
 		}
+
 		// should already be sorted by the last call to sah_axis
 		auto sort = [&](const Triangle* a, const Triangle* b) { return a->center()[2] < b->center()[2]; };
 		assert(std::is_sorted(m_triangles.begin() + node->m_begin_triangle, m_triangles.begin() + node->m_end_triangle, sort));
 		cost = min_cost_z;
+		bb_left = bb_z_left; bb_right = bb_z_right;
 		return k_z;
+		
 	}
 
-	size_t bvh::sah_axis(bvh_node* node, size_t axis, double& min_cost)
+	size_t bvh::sah_axis(bvh_node* node, size_t axis, double& min_cost, BoundingBox& bb_left, BoundingBox& bb_right)
 	{
-		auto sort = [&](const Triangle* a, const Triangle* b) { return a->center()[axis] < b->center()[axis]; };
+		const size_t nbT = node->m_end_triangle - node->m_begin_triangle;
+		assert(nbT != 1 && "can't make a partition out of 1 triangle");
+
 
 		// sort the sub vector over the dedicated axis
+		auto sort = [&](const Triangle* a, const Triangle* b) { return a->center()[axis] < b->center()[axis]; };
 		std::sort(m_triangles.begin() + node->m_begin_triangle, m_triangles.begin() + node->m_end_triangle, sort);
 
 		// we're going to compute all bboxes by moving a pivot from left to right and another from right to left
-		const size_t nbT = node->m_end_triangle - node->m_begin_triangle;
+		// if (sorted) triangles are A B C D, then we'll compute the following vectors of bounding boxes :
+		// [[A], [AB], [ABC]] ; [[BCD], [CD], [D]]
+		// then k is the index of the partition
 		std::vector<BoundingBox> bboxes_left(nbT-1, BoundingBox());
 		std::vector<BoundingBox> bboxes_right(nbT-1, BoundingBox());
 
@@ -125,6 +158,7 @@ namespace Geometry
 		}
 
 		// compute to current node's bounding box (/!\ won't include padding, must add it back later)
+		// that means this bounding box is only correct if this node becomes a leaf
 		node->m_bbox = BoundingBox(bboxes_left[0]); node->m_bbox.update(bboxes_right[0]);
 		double Sb = node->m_bbox.surface();
 
@@ -140,7 +174,11 @@ namespace Geometry
 			}
 		}
 
-		return best_k;
+		bb_left = bboxes_left[best_k];
+		bb_right = bboxes_right[best_k];
+
+		// + 1 because pivot is the first element of the right child, which isn't the case for k
+		return best_k + 1;
 	}
 
 	RayTriangleIntersection bvh::get_intersection(const Ray& ray) const
@@ -198,7 +236,8 @@ namespace Geometry
 		size_t i = 0;
 		for (const bvh_node& node : m_nodes)
 		{
-			std::cout << "node " << i << "\n";
+			std::cout << "node " << i << " " << &node << "\n";
+			std::cout << "bbox " << node.m_bbox.min() << " | " << node.m_bbox.max() << "\n";
 
 			if (node.m_is_leaf)
 			{

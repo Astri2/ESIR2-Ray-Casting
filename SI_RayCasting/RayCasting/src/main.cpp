@@ -272,10 +272,10 @@ void initGuitar(Geometry::Scene & scene)
 	// 2.2 Adds point lights in the scene 
 	Geometry::BoundingBox sb = scene.getBoundingBox();
 	Math::Vector3f position = sb.max();
-	Geometry::PointLight light1(position + Math::makeVector(0.f, 0.f, 70.f/*100.f*/), RGBColor(1.0, 1.0, 1.0)*500);
+	Geometry::PointLight light1(position + Math::makeVector(0.f, 0.f, 70.f/*100.f*/), RGBColor(1.0, 1.0, 1.0)*1);
 	scene.add(light1);
 	position[1] = -position[1];
-	Geometry::PointLight light2(position+Math::makeVector(0.f,0.f,200.f), RGBColor(1.0, 1.0, 1.0)*500);
+	Geometry::PointLight light2(position+Math::makeVector(0.f,0.f,200.f), RGBColor(1.0, 1.0, 1.0)*1);
 	scene.add(light2);
 	{
 		Geometry::Camera camera(Math::makeVector(-500., -1000., 1000.)*1.05, Math::makeVector(500.f, 0.0f, 0.0f), 0.6f, 1.0f, 1.0f);
@@ -684,7 +684,7 @@ int main(int argc, char ** argv)
 
 	// 2.1 initializes the geometry (choose only one initialization)
 	//initDiffuse(scene) ;
-	initDiffuseSpecular(scene);
+	//initDiffuseSpecular(scene);
 	//initSpecular(scene);
 
 	//initGuitar(scene);
@@ -692,7 +692,7 @@ int main(int argc, char ** argv)
 	//initGarage(scene);
 	//initTemple(scene);
 	//initRobot(scene);
-	//initGraveStone(scene);
+	initGraveStone(scene);
 	//initBoat(scene);
 	//initSombrero(scene);
 	//initTibetHouse(scene);
@@ -705,7 +705,7 @@ int main(int argc, char ** argv)
 	// 3 - Computes the scene
 	unsigned int passPerPixel = 64 / 8;	// Number of rays per pixel 
 	unsigned int subPixelSampling = 4;	// Antialiasing
-	unsigned int maxBounce = 0;
+	unsigned int maxBounce = 3;
 	//unsigned int maxBounce = 2;			// Maximum number of bounces
 	
 
