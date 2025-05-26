@@ -118,75 +118,75 @@ namespace Geometry
 		///
 		/// \return	The computed color.
 		////////////////////////////////////////////////////////////////////////////////////////////////////
-		RGBColor sendRay(Ray const& ray, int depth, int maxDepth, int diffuseSamples, int specularSamples)
+	RGBColor sendRay(Ray const& ray, int depth, int maxDepth, int diffuseSamples, int specularSamples)
+	{
+		if (depth > maxDepth) return {};
+
+		RayTriangleIntersection intersection = get_intersection(ray);
+		if (!intersection.valid()) return depth == 0 ? RGBColor(0.,1.,1.) : RGBColor(); // skybox?
+
+		// initialize with emissive colors
+		RGBColor color = intersection.triangle()->material()->getEmissive();
+
+		const Math::Vector3f viewer_direction = (ray.source() - intersection.intersection()).normalized();
+		const Math::Vector3f normal_direction = intersection.triangle()->sampleNormal(intersection.uTriangleValue(), intersection.vTriangleValue(), ray.source()).normalized();
+
+		for (PointLight& light : this->m_lights)
 		{
-			if (depth > maxDepth) return {};
+			Math::Vector3f light_direction = (light.position() - intersection.intersection()).normalized();
 
-			RayTriangleIntersection intersection = get_intersection(ray);
-			if (!intersection.valid()) return depth == 0 ? RGBColor(0.,1.,1.) : RGBColor(); // skybox?
-
-			// initialize with emissive colors
-			RGBColor color = intersection.triangle()->material()->getEmissive();
-
-			const Math::Vector3f viewer_direction = (ray.source() - intersection.intersection()).normalized();
-			const Math::Vector3f normal_direction = intersection.triangle()->sampleNormal(intersection.uTriangleValue(), intersection.vTriangleValue(), ray.source()).normalized();
-
-			for (PointLight& light : this->m_lights)
+			double n_l_prod = normal_direction * light_direction;
+			// we want the light to be in positive half space of the triangle
+			if (n_l_prod < 0)
 			{
-				Math::Vector3f light_direction = (light.position() - intersection.intersection()).normalized();
-
-				double n_l_prod = normal_direction * light_direction;
-				// we want the light to be in positive half space of the triangle
-				if (n_l_prod < 0)
-				{
-					continue;
-				}
-
-				const Ray shadow_ray(light.position(), -light_direction);
-				RayTriangleIntersection shadow_ray_intersection = get_intersection(shadow_ray);
-
-				// if no intersection or intersection with another triangle first, no light
-				if (!shadow_ray_intersection.valid() || shadow_ray_intersection.triangle() != intersection.triangle())
-				{
-					continue;
-				}
-
-				// Id = Kd * ( N . Li ) * Ii
-				color = color + get_diffuse_color(intersection, light, n_l_prod);
-
-				if (intersection.triangle()->material()->getSpecular().isBlack()) continue;
-
-				// specular
-				Math::Vector3f reflected_direction = (-light_direction - normal_direction * 2.f * (-light_direction * normal_direction)).normalized();
-
-				double v_r_prod = viewer_direction * reflected_direction;
-				// we want the viewer to be in positive half space of the reflection
-				if (v_r_prod < 0)
-				{
-					continue;
-				}
-
-				// Is = Ks * Ii * (v*r)^n
-				color = color + get_specular_color(intersection, light, v_r_prod);
+				continue;
 			}
 
-			if (!intersection.triangle()->material()->getSpecular().isBlack())
+			const Ray shadow_ray(light.position(), -light_direction);
+			RayTriangleIntersection shadow_ray_intersection = get_intersection(shadow_ray);
+
+			// if no intersection or intersection with another triangle first, no light
+			if (!shadow_ray_intersection.valid() || shadow_ray_intersection.triangle() != intersection.triangle())
 			{
-				const Math::Vector3f view_reflected_direction = (-viewer_direction - normal_direction * 2 * (-viewer_direction * normal_direction)).normalized();
-				Ray ray2(intersection.intersection(), view_reflected_direction);
-				RGBColor col2 = sendRay(ray2, depth + 1, maxDepth, diffuseSamples, specularSamples);
-				color = color + intersection.triangle()->material()->getSpecular() * col2;
-				
+				continue;
 			}
+
+			// Id = Kd * ( N . Li ) * Ii
+			color = color + get_diffuse_color(intersection, light, n_l_prod);
+
+			if (intersection.triangle()->material()->getSpecular().isBlack()) continue;
+
+			// specular
+			Math::Vector3f reflected_direction = (-light_direction - normal_direction * 2.f * (-light_direction * normal_direction)).normalized();
+
+			double v_r_prod = viewer_direction * reflected_direction;
+			// we want the viewer to be in positive half space of the reflection
+			if (v_r_prod < 0)
+			{
+				continue;
+			}
+
+			// Is = Ks * Ii * (v*r)^n
+			color = color + get_specular_color(intersection, light, v_r_prod);
+		}
+
+		if (!intersection.triangle()->material()->getSpecular().isBlack())
+		{
+			const Math::Vector3f view_reflected_direction = (-viewer_direction - normal_direction * 2 * (-viewer_direction * normal_direction)).normalized();
+			Ray ray2(intersection.intersection(), view_reflected_direction);
+			RGBColor col2 = sendRay(ray2, depth + 1, maxDepth, diffuseSamples, specularSamples);
+			color = color + intersection.triangle()->material()->getSpecular() * col2;
+			
+		}
 
 #if TEXTURES_ONLY
-			return intersection.triangle()->sampleTexture(intersection.uTriangleValue(), intersection.vTriangleValue());
+		return intersection.triangle()->sampleTexture(intersection.uTriangleValue(), intersection.vTriangleValue());
 #elif TEXTURES
-			return color * intersection.triangle()->sampleTexture(intersection.uTriangleValue(), intersection.vTriangleValue());
+		return color * intersection.triangle()->sampleTexture(intersection.uTriangleValue(), intersection.vTriangleValue());
 #else
-			return color;
+		return color;
 #endif
-		}
+	}
 		// end of Malo's code
 		// ######################################################################################################################################################
 	public:

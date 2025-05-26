@@ -334,11 +334,11 @@ void initTemple(Geometry::Scene & scene)
 	Geometry::BoundingBox sb = scene.getBoundingBox();
 	Math::Vector3f position = sb.max();
 	//Geometry::PointLight light1(position, RGBColor(1.0, 1.0, 1.0)*60.0);
-	Geometry::PointLight light1(position, RGBColor(1.0, 1.0, 1.0)*600.0);
+	Geometry::PointLight light1(position, RGBColor(1.0, 1.0, 1.0)*1);
 	scene.add(light1);
 	position[1] = -position[1];
 	//Geometry::PointLight light2(position, RGBColor(1.0, 1.0, 1.0)*30);
-	Geometry::PointLight light2(position, RGBColor(1.0, 1.0, 1.0) * 300);
+	Geometry::PointLight light2(position, RGBColor(1.0, 1.0, 1.0) * 0.5);
 	scene.add(light2);
 	{
 		Geometry::Camera camera(Math::makeVector(20.0f, -100.0f, 15.0f), Math::makeVector(-20.f, 0.f, -40.f), 0.3f, 1.0f, 1.0f);
@@ -369,10 +369,10 @@ void initRobot(Geometry::Scene & scene)
 	// 2.2 Adds point lights in the scene 
 	Geometry::BoundingBox sb = scene.getBoundingBox();
 	Math::Vector3f position = sb.max();
-	Geometry::PointLight light1(position, RGBColor(1.0, 1.0, 1.0)*60.0);
+	Geometry::PointLight light1(position, RGBColor(1.0, 1.0, 1.0)*2.0);
 	scene.add(light1);
 	position[1] = -position[1];
-	Geometry::PointLight light2(position, RGBColor(1.0, 1.0, 1.0) * 30);
+	Geometry::PointLight light2(position, RGBColor(1.0, 1.0, 1.0) * 1);
 	scene.add(light2);
 	{
 		Geometry::Camera camera(Math::makeVector(100.0f, -50.0f, 0.0f), Math::makeVector(0.f, 0.f, -20.f), 0.3f, 1.0f, 1.0f);
@@ -449,10 +449,10 @@ void initBoat(Geometry::Scene & scene)
 	// 2.2 Adds point lights in the scene 
 	Geometry::BoundingBox sb = scene.getBoundingBox();
 	Math::Vector3f position = sb.max();
-	Geometry::PointLight light1(position, RGBColor(1.0, 1.0, 1.0)*6000.0);
+	Geometry::PointLight light1(position, RGBColor(1.0, 1.0, 1.0)*1);
 	scene.add(light1);
 	position[1] = -position[1];
-	Geometry::PointLight light2(position, RGBColor(1.0, 1.0, 1.0) * 20000);
+	Geometry::PointLight light2(position, RGBColor(1.0, 1.0, 1.0) * 3);
 	scene.add(light2);
 	{
 		Geometry::Camera camera(Math::makeVector(5000.f, 5000.f, 200.0f), Math::makeVector(0.f, 0.f, 60.f), 0.3f, 1.0f, 1.0f);
@@ -617,10 +617,10 @@ void initSombrero(Geometry::Scene & scene)
 	// 2.2 Adds point lights in the scene 
 	Geometry::BoundingBox sb = scene.getBoundingBox();
 	Math::Vector3f position = sb.max();
-	Geometry::PointLight light1(position, RGBColor(1.0, 1.0, 1.0)*50.0);
+	Geometry::PointLight light1(position, RGBColor(1.0, 1.0, 1.0)*1);
 	scene.add(light1);
 	position[1] = -position[1];
-	Geometry::PointLight light2(position, RGBColor(1.0, 1.0, 1.0) * 50);
+	Geometry::PointLight light2(position, RGBColor(1.0, 1.0, 1.0) * 1);
 	scene.add(light2);
 	{
 		Geometry::Camera camera(Math::makeVector(300.f, 0.f, 100.0f), Math::makeVector(0.f, 0.f, 0.f), 0.3f, 1.0f, 1.0f);
@@ -675,9 +675,9 @@ int main(int argc, char ** argv)
 	omp_set_num_threads(8);
 
 	// 1 - Initializes a window for rendering
-	//Visualizer::Visualizer visu(1000,1000) ;
-	Visualizer::Visualizer visu(500, 500);
-	//Visualizer::Visualizer visu(300,300) ;
+	//Visualizer::Visualizer visu(1080,720) ;
+	//Visualizer::Visualizer visu(500, 500);
+	Visualizer::Visualizer visu(300,300) ;
 	
 	// 2 - Initializes the scene
 	Geometry::Scene scene(&visu);
@@ -705,7 +705,7 @@ int main(int argc, char ** argv)
 	// 3 - Computes the scene
 	unsigned int passPerPixel = 64 / 8;	// Number of rays per pixel 
 	unsigned int subPixelSampling = 4;	// Antialiasing
-	unsigned int maxBounce = 3;
+	unsigned int maxBounce = 5;
 	//unsigned int maxBounce = 2;			// Maximum number of bounces
 	
 

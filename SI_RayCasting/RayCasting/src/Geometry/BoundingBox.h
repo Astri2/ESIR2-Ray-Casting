@@ -224,7 +224,7 @@ namespace Geometry
 		double surface() const
 		{
 			Math::Vector3f lengths = m_bounds[1] - m_bounds[0];
-			return 2 * (lengths[0] * lengths[1] + lengths[1] * lengths[2] + lengths[2] * lengths[1]);
+			return 2 * (lengths[0] * lengths[1] + lengths[1] * lengths[2] + lengths[2] * lengths[0]);
 		}
 	} ;
 }
