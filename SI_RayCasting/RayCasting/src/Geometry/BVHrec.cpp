@@ -11,9 +11,7 @@ namespace Geometry
 				triangles_.push_back(&triangle);
 			}
 		}
-
 		make_bvh();
-		;
 	}
 
 	bvh_rec::bvh_rec(const std::deque<const Triangle*>& triangles, unsigned int depth, unsigned int max_depth, unsigned int min_triangles)
@@ -90,6 +88,7 @@ namespace Geometry
 
 	RayTriangleIntersection bvh_rec::get_intersection_rec(const Ray& ray, double entryT, double exitT) const
 	{
+		// Teacher's algorithm
 		if (is_leaf_) {
 			CastedRay casted_ray(ray);
 			for (const Triangle* triangle : triangles_) {

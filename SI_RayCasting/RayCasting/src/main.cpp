@@ -675,9 +675,9 @@ int main(int argc, char ** argv)
 	omp_set_num_threads(8);
 
 	// 1 - Initializes a window for rendering
-	//Visualizer::Visualizer visu(1080,720) ;
+	Visualizer::Visualizer visu(1080,720) ;
 	//Visualizer::Visualizer visu(500, 500);
-	Visualizer::Visualizer visu(300,300) ;
+	//Visualizer::Visualizer visu(300,300) ;
 	
 	// 2 - Initializes the scene
 	Geometry::Scene scene(&visu);

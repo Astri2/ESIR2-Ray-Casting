@@ -16,8 +16,6 @@ namespace Geometry
 			nb_triangles += geometry_pair.second.getTriangles().size();
 		}
 
-		//std::cout << "nb_triangles: " << nb_triangles << std::endl;
-
 		BoundingBox root_bbox;
 		// add all the triangles to the container
 		m_triangles.reserve(nb_triangles);
@@ -29,12 +27,12 @@ namespace Geometry
 				m_triangles.push_back(&triangle);
 			}
 		}
-
-		//std::cout << "nb_triangles: " << m_triangles.size() << std::endl;
-
+	
+		// add the root node to the data structure
 		m_nodes.emplace_back(0, m_triangles.size(), 0, root_bbox);
 		m_root = &m_nodes.front();
 
+		// uses a while and a stack instead of recursion calls
 		std::stack<bvh_node*> building_stack;
 		building_stack.emplace(m_root);
 		while (!building_stack.empty())
@@ -55,6 +53,7 @@ namespace Geometry
 			}
 
 			BoundingBox bb_left, bb_right;
+			// sorts the triangles in the best axis and returns the cutting point
 			size_t pivot = sah(node, cost, bb_left, bb_right);
 			
 			// leaf test : if the partition cost is greater than no partition at all, make node a leaf
@@ -91,6 +90,7 @@ namespace Geometry
 			}
 		}
 
+		// debug purpose
 		//display_bvh();
 	}
 
@@ -98,10 +98,12 @@ namespace Geometry
 	{
 		double min_cost_x = std::numeric_limits<double>().max(), min_cost_y = min_cost_x, min_cost_z = min_cost_x;
 		BoundingBox bb_x_left, bb_x_right, bb_y_left, bb_y_right, bb_z_left, bb_z_right;
+		// performs sah on the 3 axis to get the find the best one
 		size_t k_x = this->sah_axis(node, 0, min_cost_x, bb_x_left, bb_x_right);
 		size_t k_y = this->sah_axis(node, 1, min_cost_y, bb_y_left, bb_y_right);
 		size_t k_z = this->sah_axis(node, 2, min_cost_z, bb_z_left, bb_z_right);
 
+		// sort the triangles using the best axis
 		if (min_cost_x <= min_cost_y && min_cost_x <= min_cost_z)
 		{
 			auto sort = [&](const Triangle* a, const Triangle* b) { return a->center()[0] < b->center()[0]; };
@@ -120,6 +122,7 @@ namespace Geometry
 		}
 
 		// should already be sorted by the last call to sah_axis
+		// sorting just in case
 		auto sort = [&](const Triangle* a, const Triangle* b) { return a->center()[2] < b->center()[2]; };
 		assert(std::is_sorted(m_triangles.begin() + node->m_begin_triangle, m_triangles.begin() + node->m_end_triangle, sort));
 		cost = min_cost_z;
@@ -193,6 +196,8 @@ namespace Geometry
 
 	RayTriangleIntersection bvh::get_intersection_rec(const Ray& ray, bvh_node* node, double entryT, double exitT) const
 	{
+		// Teacher's algorithm
+
 		if (node->m_is_leaf) {
 			CastedRay casted_ray(ray);
 			for (auto it = m_triangles.begin() + node->m_begin_triangle; it != m_triangles.begin() + node->m_end_triangle; ++it) {
@@ -210,6 +215,7 @@ namespace Geometry
 			return get_intersection_both(ray, node->m_right_child, entryR, exitR, node->m_left_child, entryL, exitL);
 		}
 
+		// couldn't find an easy way to avoid recusion calls, I am devastated
 		if (interL) return get_intersection_rec(ray, node->m_left_child, entryL, exitL);
 		if (interR) return get_intersection_rec(ray, node->m_right_child, entryR, exitR);
 

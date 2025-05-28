@@ -9,6 +9,7 @@
 
 namespace Geometry
 {
+	// non recursive version of bvhrec
 	class bvh
 	{
 		// sah constants
@@ -49,8 +50,10 @@ namespace Geometry
 		/// @return pivot index (absolute)
 		size_t sah(bvh_node* node, double& cost, BoundingBox& bbox_left, BoundingBox& bbox_right);
 
+		// computes sah on a specific axis, used in the sah method
 		size_t sah_axis(bvh_node* node, size_t axis, double& min_cost, BoundingBox& bbox_left, BoundingBox& bbox_right);
 
+		// debug purpose method
 		void display_bvh() const;
 
 		RayTriangleIntersection get_intersection_rec(const Ray& ray, bvh_node* node, double entryT, double exitT) const;

@@ -69,7 +69,6 @@ namespace Geometry
 		// Malo's code
 
 #if BVH
-		//bvh_rec* bvh_;
 		bvh* bvh_;
 #endif 
 
@@ -84,6 +83,7 @@ namespace Geometry
 #if BVH
 			return bvh_->get_intersection(ray);
 #else
+			// si on n'utilise pas de bvh, il faut parcourir toutes les geometries
 			double min_t = 0.;
 			CastedRay casted_ray(ray);
 			for (const ::std::pair<BoundingBox, Geometry>& pair : this->m_geometries) {
@@ -180,10 +180,12 @@ namespace Geometry
 		}
 
 #if TEXTURES_ONLY
+		// we ignore the ligntings
 		return intersection.triangle()->sampleTexture(intersection.uTriangleValue(), intersection.vTriangleValue());
 #elif TEXTURES
 		return color * intersection.triangle()->sampleTexture(intersection.uTriangleValue(), intersection.vTriangleValue());
 #else
+		// we ignore the textures
 		return color;
 #endif
 	}
@@ -342,15 +344,11 @@ namespace Geometry
 
 #if BVH
 			
-			//bvh_ = new bvh_rec(m_geometries, 16, 16);
 			bvh_ = new bvh(m_geometries, 16, 16);
-			
-			;
 #endif
 
 			// end of Malo's code
 			// ######################################################################################################################################################
-
 
 			// We prepare the light sampler (the sampler only stores triangles with a non null emissive component).
 			for (auto it = m_geometries.begin(), end = m_geometries.end(); it != end; ++it)
