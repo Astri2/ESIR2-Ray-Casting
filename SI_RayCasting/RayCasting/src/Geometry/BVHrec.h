@@ -6,6 +6,7 @@
 
 namespace Geometry
 {
+	// this class is unused, I switched to a non recursive version : bvh
 	class bvh_rec final
 	{
 		std::deque<const Triangle*> triangles_;
